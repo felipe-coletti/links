@@ -1,0 +1,69 @@
+# Writes the site: the page made from data/ and templates/, and the files of static/.
+#
+#     kojic run src/site.kj <the directory to write> <the address of the site>
+#
+# Any error stops it with exit code 1, so that a broken site is not published.
+
+import file
+import path
+import system
+import { parseLinks, parseProfile, render } from 'page.kj'
+
+function readText(name: string): Result[string, string] {
+    immut opened = file.open(name, file.Read).mapErr((error) => `${error}`)?
+
+    return opened.read().mapErr((error) => `${name}: ${error}`)
+}
+
+function writeText(name: string, text: string): Result[void, string] {
+    immut opened = file.open(name, file.Write).mapErr((error) => `${error}`)?
+
+    return opened.write(text).mapErr((error) => `${name}: ${error}`)
+}
+
+function copyFile(source: string, target: string): Result[void, string] {
+    immut opened = file.open(source, file.Read).mapErr((error) => `${error}`)?
+    immut bytes = opened.readBytes().mapErr((error) => `${source}: ${error}`)?
+    immut created = file.open(target, file.Write).mapErr((error) => `${error}`)?
+
+    return created.writeBytes(bytes).mapErr((error) => `${target}: ${error}`)
+}
+
+function build(out: string, address: string): Result[void, string] {
+    immut profile = parseProfile(readText('data/profile.json')?).mapErr((error) => `data/profile.json: ${error}`)?
+    immut links = parseLinks(readText('data/links.json')?).mapErr((error) => `data/links.json: ${error}`)?
+    immut template = readText('templates/page.html')?
+    immut files = file.list('static').mapErr((error) => `${error}`)?
+
+    match (profile.photo) {
+        Some(photo) => if (not (photo in files)) { return Err(`data/profile.json: the photo "${photo}" is not in static/`) }
+        None => {}
+    }
+
+    file.createDir(out).mapErr((error) => `${error}`)?
+    writeText(path.join(out, 'index.html'), render(template, profile, links, address))?
+
+    for name in files {
+        copyFile(path.join('static', name), path.join(out, name))?
+    }
+
+    return Ok()
+}
+
+immut args = system.args()
+
+if (args.length() != 2) {
+    printError('usage: kojic run src/site.kj <the directory to write> <the address of the site>')
+    system.exit(2)
+}
+
+# GitHub Pages gives the address without the last `/`.
+immut address = if (args[1].endsWith('/')) { args[1] } else { `${args[1]}/` }
+
+match (build(args[0], address)) {
+    Ok(_) => print(`the site was written to ${args[0]}`)
+    Err(error) => {
+        printError(error)
+        system.exit(1)
+    }
+}

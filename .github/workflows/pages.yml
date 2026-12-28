@@ -1,0 +1,72 @@
+# Builds the site and publishes it with GitHub Pages at each push to main. Other branches and pull
+# requests are built and tested only.
+name: Pages
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Koji is pinned: its previews may break the code of the one before.
+  KOJI_VERSION: 0.6.1
+  KOJI_SHA256: 1f194a96cc9d592882aee48501c43950eb1273fd9fd1e4519011dc297d0ce77a
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Koji
+        run: |
+          package="koji-$KOJI_VERSION-linux-x64"
+          curl -fsSL -o "$RUNNER_TEMP/koji.tar.gz" "https://github.com/koji-language/koji/releases/download/v$KOJI_VERSION/$package.tar.gz"
+          echo "$KOJI_SHA256  $RUNNER_TEMP/koji.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/koji.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$package" >> "$GITHUB_PATH"
+
+      - name: Format
+        run: kojic fmt --check src
+
+      - name: Tests
+        run: kojic test src
+
+      # The address of the site, whether on github.io or on a domain of its own.
+      - id: pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+
+      - name: The site
+        env:
+          ADDRESS: ${{ steps.pages.outputs.base_url }}
+        run: kojic run src/site.kj site "$ADDRESS"
+
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        with:
+          path: site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,27 +1,33 @@
 [
 	{
 		"name": "GitHub",
-		"url": "https://github.com/felipe-coletti"
+		"url": "https://github.com/felipe-coletti",
+		"profile": true
 	},
 	{
 		"name": "LinkedIn",
-		"url": "https://www.linkedin.com/in/felipecolettii/"
+		"url": "https://www.linkedin.com/in/felipecolettii/",
+		"profile": true
 	},
 	{
 		"name": "itch.io",
-		"url": "https://felipe-coletti.itch.io/"
+		"url": "https://felipe-coletti.itch.io/",
+		"profile": true
 	},
 	{
 		"name": "DEV",
-		"url": "https://dev.to/felipe-coletti"
+		"url": "https://dev.to/felipe-coletti",
+		"profile": true
 	},
 	{
 		"name": "TabNews",
-		"url": "https://www.tabnews.com.br/felipecoletti"
+		"url": "https://www.tabnews.com.br/felipecoletti",
+		"profile": true
 	},
 	{
 		"name": "Medium",
-		"url": "https://medium.com/@felipe-coletti"
+		"url": "https://medium.com/@felipe-coletti",
+		"profile": true
 	},
 	{
 		"name": "Buy Me a Coffee",

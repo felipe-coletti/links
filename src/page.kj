@@ -10,6 +10,7 @@ export type Profile = {
 export type Link = {
     name: string
     url: string
+    profile: boolean # whether it is a profile of the person of the page
 }
 
 function requiredText(value: json.Json, key: string): Result[string, string] {
@@ -17,6 +18,14 @@ function requiredText(value: json.Json, key: string): Result[string, string] {
         Some(String(text)) => if (text.trim() == '') { Err(`"${key}" is empty`) } else { Ok(text) }
         Some(_) => Err(`"${key}" is not a string`)
         None => Err(`"${key}" is missing`)
+    }
+}
+
+function optionalBoolean(value: json.Json, key: string): Result[boolean, string] {
+    return match (json.get(value, key)) {
+        Some(Boolean(answer)) => Ok(answer)
+        Some(_) => Err(`"${key}" is not true or false`)
+        None => Ok(false)
     }
 }
 
@@ -51,7 +60,9 @@ export function parseLinks(text: string): Result[Link[], string] {
             return Err(`link ${position}: "${url}" does not start with https:// or mailto:`)
         }
 
-        links.push({ name: name, url: url })
+        immut profile = optionalBoolean(item, 'profile').mapErr((error) => `link ${position}: ${error}`)?
+
+        links.push({ name: name, url: url, profile: profile })
     }
 
     return Ok(links)
@@ -61,36 +72,64 @@ function escape(text: string): string {
     return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
 }
 
+# The person of the page and their profiles, for search engines (JSON-LD, in the terms of
+# schema.org). `<` is escaped so that no text can end the script element that holds it.
+function person(profile: Profile, links: Link[], address: string): string {
+    mut profiles: json.Json[] = []
+
+    for link in links {
+        if (link.profile) { profiles.push(json.String(link.url)) }
+    }
+
+    mut fields: Map[string, json.Json] = [
+        '@type': json.String('Person'),
+        'name': json.String(profile.name),
+        'url': json.String(address),
+        'sameAs': json.Array(profiles),
+    ]
+
+    match (profile.photo) {
+        Some(photo) => { fields['image'] = json.String(address + photo) }
+        None => {}
+    }
+
+    immut page: Map[string, json.Json] = [
+        '@context': json.String('https://schema.org'),
+        '@type': json.String('ProfilePage'),
+        'mainEntity': json.Object(fields),
+    ]
+
+    return json.stringify(json.Object(page)).replace('<', '\\u003c')
+}
+
 # The template with the profile and the links. `address` is where the site is published, ending in
-# `/`: previews of shared links need the full address of the photo.
+# `/`: previews of shared links need the full address of the image.
 export function render(template: string, profile: Profile, links: Link[], address: string): string {
     immut name = escape(profile.name)
     immut photo = match (profile.photo) {
         Some(file) => `<img src="${escape(file)}" alt="${name}">\n`
         None => ''
     }
-    immut preview = match (profile.photo) {
-        Some(file) => `<meta property="og:image" content="${escape(address + file)}">\n<meta property="og:image:alt" content="${name}">\n`
-        None => ''
-    }
     mut items = ''
 
     for link in links {
-        items += `<li><a href="${escape(link.url)}">${escape(link.name)}</a></li>\n`
+        # rel="me": the profile is of the person of this page.
+        immut rel = if (link.profile) { ' rel="me"' } else { '' }
+
+        items += `<li><a href="${escape(link.url)}"${rel}>${escape(link.name)}</a></li>\n`
     }
 
-    return template.replace('{{address}}', escape(address)).replace('{{preview}}', preview).replace('{{photo}}', photo).replace('{{links}}', items).replace('{{name}}', name)
+    return template.replace('{{address}}', escape(address)).replace('{{photo}}', photo).replace('{{links}}', items).replace('{{name}}', name).replace('{{person}}', person(profile, links, address))
 }
 
-immut testTemplate = '{{preview}}{{photo}}<h1>{{name}}</h1>{{links}}'
+immut testTemplate = '{{photo}}<h1>{{name}}</h1>{{links}}'
 
 test 'page with photo' {
     immut profile: Profile = { name: 'Ana', photo: Some('ana.jpg') }
-    immut links: Link[] = [{ name: 'A & B', url: 'https://example.com/?a=1&b=2' }]
+    immut links: Link[] = [{ name: 'A & B', url: 'https://example.com/?a=1&b=2', profile: false }]
     immut html = render(testTemplate, profile, links, 'https://example.com/')
 
     assert('<img src="ana.jpg" alt="Ana">' in html)
-    assert('content="https://example.com/ana.jpg"' in html)
     assert('<a href="https://example.com/?a=1&amp;b=2">A &amp; B</a>' in html)
 }
 
@@ -103,10 +142,26 @@ test 'page without photo' {
 test 'valid data' {
     assert(parseProfile('{"name": "Ana"}') == Ok({ name: 'Ana', photo: None }))
     assert(parseProfile('{"name": "Ana", "photo": "ana.jpg"}') == Ok({ name: 'Ana', photo: Some('ana.jpg') }))
-    assert(parseLinks('[{"name": "Mail", "url": "mailto:ana@example.com"}]') == Ok([{ name: 'Mail', url: 'mailto:ana@example.com' }]))
+    assert(parseLinks('[{"name": "Mail", "url": "mailto:ana@example.com"}]') == Ok([{ name: 'Mail', url: 'mailto:ana@example.com', profile: false }]))
+}
+
+test 'profiles' {
+    immut profile: Profile = { name: '</script>', photo: Some('ana.jpg') }
+    immut links: Link[] = [
+        { name: 'A', url: 'https://example.com/ana', profile: true },
+        { name: 'B', url: 'https://example.com/shop', profile: false }
+    ]
+    immut html = render('{{links}}{{person}}', profile, links, 'https://example.com/')
+
+    assert('<a href="https://example.com/ana" rel="me">A</a>' in html)
+    assert('<a href="https://example.com/shop">B</a>' in html)
+    assert('"sameAs":["https://example.com/ana"]' in html)
+    assert('"image":"https://example.com/ana.jpg"' in html)
+    assert('"name":"\\u003c/script>"' in html)
 }
 
 test 'invalid data' {
+    assert(parseLinks('[{"name": "A", "url": "https://example.com", "profile": 1}]') == Err('link 1: "profile" is not true or false'))
     assert(parseProfile('{}') == Err('"name" is missing'))
     assert(parseProfile('{"name": " "}') == Err('"name" is empty'))
     assert(parseProfile('{"name": "Ana", "photo": 1}') == Err('"photo" is not a string'))

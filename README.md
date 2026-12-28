@@ -1,13 +1,14 @@
 # Links
 
-My links on a single page. The page is built before it is published, by a generator written in [Koji](https://github.com/koji-language/koji), so that it needs no JavaScript: readers and link previews that don't run scripts see all of it.
+My links on a single page. The page is built before it is published, by a generator written in [Koji](https://github.com/koji-language/koji), so that it runs no JavaScript: readers and link previews that don't run scripts see all of it.
 
 ## Changing it
 
-The content is in `data/`, apart from the code:
+The content is apart from the code:
 
-- `profile.json` has the `name` and, if there is one, the `photo`: the name of a file in `static/`.
-- `links.json` has the links, in the order of the page. Each has a `name` and a `url`, which starts with `https://` or `mailto:`.
+- `data/profile.json` has the `name` and, if there is one, the `photo`: the name of a file in `static/`.
+- `data/links.json` has the links, in the order of the page. Each has a `name` and a `url`, which starts with `https://` or `mailto:`. `"profile": true` marks a profile of mine: it is published as such (`rel="me"`, and the JSON-LD for search engines).
+- `static/social.png` (1200×630) is the image of shared links. It has the name drawn in it, so it changes by hand along with the name.
 
 The build stops with an error if something is missing or invalid, and the site already published stays as it is.
 

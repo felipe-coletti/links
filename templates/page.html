@@ -9,10 +9,18 @@
 <meta property="og:title" content="{{name}}">
 <meta property="og:description" content="Links of {{name}}">
 <meta property="og:url" content="{{address}}">
-{{preview}}<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{{address}}social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{name}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="{{address}}">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{{person}}</script>
 </head>
 <body>
 <main>

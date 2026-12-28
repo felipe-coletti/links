@@ -33,4 +33,4 @@ Koji is pinned to a version and its hash because its previews still bring breaki
 
 ## License
 
-The code is licensed under the [MIT License](LICENSE). This excludes the visual identity (styles and icon) and the content.
+The code is licensed under the [MIT License](LICENSE). This excludes the visual identity (styles, logo and icon) and the content. The fonts, Cormorant Garamond and Raleway, are under the SIL Open Font License 1.1, each with its license next to it in `static/`. They are served by the site itself, so that no visit is reported to a font service.

@@ -1,3 +1,15 @@
+@font-face {
+	font-display: swap;
+	font-family: 'Cormorant Garamond';
+	src: url('cormorant-garamond.woff2') format('woff2');
+}
+
+@font-face {
+	font-display: swap;
+	font-family: 'Raleway';
+	src: url('raleway.woff2') format('woff2');
+}
+
 :root {
 	--color-surface: #fff;
 	--color-text: #000;
@@ -20,7 +32,8 @@
 body {
 	background-color: var(--color-surface);
 	color: var(--color-text);
-	font-family: sans-serif;
+	font-family: 'Raleway', sans-serif;
+	font-variant-numeric: lining-nums;
 }
 
 main {
@@ -41,7 +54,7 @@ img {
 }
 
 h1 {
-	font-family: serif;
+	font-family: 'Cormorant Garamond', serif;
 	font-size: 2rem;
 	font-weight: 400;
 	overflow-wrap: anywhere;

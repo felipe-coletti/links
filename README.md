@@ -6,9 +6,10 @@ My links on a single page. The page is built before it is published, by a genera
 
 The content is apart from the code:
 
-- `data/profile.json` has the `name` and, if there is one, the `photo`: the name of a file in `static/`.
+- `data/profile.json` has the `name`.
 - `data/links.json` has the links, in the order of the page. Each has a `name` and a `url`, which starts with `https://` or `mailto:`. `"profile": true` marks a profile of mine: it is published as such (`rel="me"`, and the JSON-LD for search engines).
-- `static/social.png` (1200×630) is the image of shared links. It has the name drawn in it, so it changes by hand along with the name.
+- `static/photo.jpg` is the photo, shown only if the file exists. It is cropped to a circle, so a square one fits best.
+- `static/social.png` (1200×630) is the image of shared links, with the logo. It does not change with the name.
 
 The build stops with an error if something is missing or invalid, and the site already published stays as it is.
 

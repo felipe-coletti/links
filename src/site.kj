@@ -9,6 +9,9 @@ import path
 import system
 import { parseLinks, parseProfile, render } from 'page.kj'
 
+# The photo of the page, in static/. Without this file, the page has no photo.
+immut photoFile = 'photo.jpg'
+
 function readText(name: string): Result[string, string] {
     immut opened = file.open(name, file.Read).mapErr((error) => `${error}`)?
 
@@ -34,14 +37,10 @@ function build(out: string, address: string): Result[void, string] {
     immut links = parseLinks(readText('data/links.json')?).mapErr((error) => `data/links.json: ${error}`)?
     immut template = readText('templates/page.html')?
     immut files = file.list('static').mapErr((error) => `${error}`)?
-
-    match (profile.photo) {
-        Some(photo) => if (not (photo in files)) { return Err(`data/profile.json: the photo "${photo}" is not in static/`) }
-        None => {}
-    }
+    immut photo: Option[string] = if (photoFile in files) { Some(photoFile) } else { None }
 
     file.createDir(out).mapErr((error) => `${error}`)?
-    writeText(path.join(out, 'index.html'), render(template, profile, links, address))?
+    writeText(path.join(out, 'index.html'), render(template, profile, links, photo, address))?
 
     for name in files {
         copyFile(path.join('static', name), path.join(out, name))?
